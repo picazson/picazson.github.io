@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holding Tycoon · Girişimci Simülatör</title>
+<meta name="description" content="From a parking lot to a business empire. Free on Google Play and the App Store.">
+<meta property="og:title" content="Holding Tycoon · Girişimci Simülatör">
+<meta property="og:description" content="From a parking lot to a business empire. Free on Google Play and the App Store.">
+<meta property="og:image" content="https://feviy.com/img/holding-og.jpg">
+<meta property="og:url" content="https://feviy.com/holding">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1230">
+<link rel="icon" type="image/webp" href="/img/girisimci.webp">
+<link rel="apple-touch-icon" href="/img/girisimci-384.webp">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(120% 70% at 50% 0%,#24306b 0%,#121a3d 45%,#0b1230 80%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.glow{position:fixed;inset:auto 0 0;height:40vh;background:radial-gradient(60% 100% at 50% 100%,rgba(242,180,76,.22),transparent 70%);pointer-events:none}
+main{position:relative;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.icon{width:132px;height:132px;border-radius:30px;border:3px solid #e9b44c;box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 40px rgba(233,180,76,.25)}
+h1{text-wrap:balance;font-size:clamp(26px,7vw,34px);line-height:1.15;font-weight:800;margin:24px 0 10px;letter-spacing:-.01em}
+html[lang=ja] h1{font-size:24px;word-break:keep-all;overflow-wrap:anywhere}
+p.desc{color:#c9cfe8;font-size:17px;max-width:360px}
+.free{display:inline-block;margin-top:14px;padding:4px 12px;border-radius:99px;background:rgba(233,180,76,.16);color:#f2c46b;font-weight:700;font-size:13px;letter-spacing:.04em}
+.stores{display:flex;flex-direction:column;gap:12px;width:100%;margin-top:30px}
+.store{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:16px;text-decoration:none;color:#111;background:#fff;font-weight:700;font-size:19px;line-height:1.15;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s}
+.store:active{transform:scale(.98)}
+.store small{display:block;font-weight:500;font-size:12px;opacity:.65}
+.store svg{width:30px;height:30px;flex:none}
+.store.second{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);box-shadow:none}
+footer{position:relative;margin-top:36px;font-size:13px;color:#8d95b8}
+footer a{color:#8d95b8}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+  <img class="icon" src="/img/girisimci-384.webp" alt="" width="132" height="132">
+  <h1 id="name">Holding Tycoon: Business Sim</h1>
+  <p class="desc" id="desc">From a parking lot to a business empire: flip cars, haggle, build on land.</p>
+  <span class="free" id="free">FREE</span>
+  <div class="stores" id="stores">
+    <a class="store" id="play" href="https://play.google.com/store/apps/details?id=com.feviy.girisimci" rel="noopener">
+      <svg viewBox="0 0 24 24"><path fill="#34a853" d="M3.6 1.8 13.8 12 3.6 22.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z"/><path fill="#fbbc04" d="m17.2 8.6-3.4 3.4 3.4 3.4 3.9-2.2c1.1-.6 1.1-1.8 0-2.4z"/><path fill="#4285f4" d="M3.6 22.2 13.8 12l3.4 3.4L5 22.3c-.5.3-1 .2-1.4-.1z"/><path fill="#ea4335" d="M3.6 1.8c.4-.3.9-.4 1.4-.1l12.2 6.9-3.4 3.4z"/></svg>
+      <span><small id="playSmall">GET IT ON</small>Google Play</span>
+    </a>
+    <a class="store" id="ios" href="https://apps.apple.com/app/id6841678636" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.9-.9-3.1-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.4-1-2.4-3.7zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>
+      <span><small id="iosSmall">DOWNLOAD ON THE</small>App Store</span>
+    </a>
+  </div>
+  <footer>Feviy · <a href="/girisimci/gizlilik/" id="privacy">Privacy</a></footer>
+</main>
+<script>
+(function () {
+  var L = {
+    tr: ['Girişimci Simülatör: Holding', 'Otoparktan holdinge: galeri, emlakçı ve müteahhit simülatörü tek oyunda.', 'ÜCRETSİZ', "GOOGLE PLAY'DEN İNDİR", "APP STORE'DAN İNDİR", 'Gizlilik'],
+    en: ['Holding Tycoon: Business Sim', 'From a parking lot to a business empire: flip cars, haggle, build on land.', 'FREE', 'GET IT ON', 'DOWNLOAD ON THE', 'Privacy'],
+    es: ['Holding Tycoon: Simulador', 'Del estacionamiento al imperio: compra autos, regatea y construye en terrenos.', 'GRATIS', 'DISPONIBLE EN', 'DESCÁRGALO EN EL', 'Privacidad'],
+    pt: ['Holding Tycoon: Simulador', 'Do estacionamento ao império: compre carros, pechinche e construa em terrenos.', 'GRÁTIS', 'DISPONÍVEL NO', 'BAIXAR NA', 'Privacidade'],
+    de: ['Holding Tycoon: Wirtschaftssim', 'Vom Parkplatz zum Imperium: Autos handeln, feilschen, Grundstücke bebauen.', 'KOSTENLOS', 'JETZT BEI', 'LADEN IM', 'Datenschutz'],
+    ru: ['Бизнес Симулятор: Холдинг', 'От парковки до империи: перепродавай авто, торгуйся и строй на участках.', 'БЕСПЛАТНО', 'ДОСТУПНО В', 'ЗАГРУЗИТЕ В', 'Конфиденциальность'],
+    fr: ['Holding Tycoon: Jeu de gestion', "Du parking à l'empire : achète des voitures, négocie et construis.", 'GRATUIT', 'DISPONIBLE SUR', "TÉLÉCHARGER DANS L'", 'Confidentialité'],
+    ja: ['経営シミュレーション：ホールディング', '駐車場から大企業へ。中古車売買、値段交渉、土地開発で大富豪を目指そう。', '無料', 'GOOGLE PLAY で手に入れよう', 'APP STORE からダウンロード', 'プライバシー']
+  };
+  // language: ?lang=xx override (for ads), otherwise the phone's language list; anything else falls back to English
+  var pick = 'en', q = (location.search.match(/[?&]lang=([a-z]{2})/i) || [])[1];
+  var cands = q ? [q] : (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  for (var i = 0; i < cands.length; i++) { var c = String(cands[i]).slice(0, 2).toLowerCase(); if (L[c]) { pick = c; break; } }
+  var t = L[pick], $ = function (id) { return document.getElementById(id); };
+  document.documentElement.lang = pick;
+  document.title = t[0];
+  $('name').textContent = t[0]; $('desc').textContent = t[1]; $('free').textContent = t[2];
+  $('playSmall').textContent = t[3]; $('iosSmall').textContent = t[4]; $('privacy').textContent = t[5];
+  // device: put the matching store first and make the other one secondary
+  var ua = navigator.userAgent || '', isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  if (isIOS) { $('stores').insertBefore($('ios'), $('play')); $('play').classList.add('second'); }
+  else if (isAndroid) { $('ios').classList.add('second'); }
+})();
+</script>
+</body>
+</html>
