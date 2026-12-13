@@ -198,12 +198,13 @@ footer a:hover{border-color:var(--sun)}
     </div>
 
     <div class="shots reveal">
-      <div class="frame"><img id="big" src="/img/s1.webp" alt="" width="1120" height="630"></div>
+      <div class="frame"><img id="big" src="/img/bt1.webp" alt="" width="1280" height="720"></div>
       <div class="thumbs">
-        <button class="on" data-i="s1"><img src="/img/s1.webp" alt="" loading="lazy"></button>
-        <button data-i="s2"><img src="/img/s2.webp" alt="" loading="lazy"></button>
-        <button data-i="s3"><img src="/img/s3.webp" alt="" loading="lazy"></button>
-        <button data-i="s4"><img src="/img/s4.webp" alt="" loading="lazy"></button>
+        <button class="on" data-n="1"><img class="tr" src="/img/bt1.webp" alt="" loading="lazy"><img class="en" src="/img/be1.webp" alt="" loading="lazy"></button>
+        <button data-n="2"><img class="tr" src="/img/bt2.webp" alt="" loading="lazy"><img class="en" src="/img/be2.webp" alt="" loading="lazy"></button>
+        <button data-n="3"><img class="tr" src="/img/bt3.webp" alt="" loading="lazy"><img class="en" src="/img/be3.webp" alt="" loading="lazy"></button>
+        <button data-n="4"><img class="tr" src="/img/bt4.webp" alt="" loading="lazy"><img class="en" src="/img/be4.webp" alt="" loading="lazy"></button>
+        <button data-n="5"><img class="tr" src="/img/bt5.webp" alt="" loading="lazy"><img class="en" src="/img/be5.webp" alt="" loading="lazy"></button>
       </div>
     </div>
   </div>
@@ -309,9 +310,12 @@ footer a:hover{border-color:var(--sun)}
     if(!reduce)requestAnimationFrame(draw);}
   size();addEventListener('resize',size);requestAnimationFrame(draw);
 
-  // screenshots
-  var big=document.getElementById('big');
-  document.querySelectorAll('.thumbs button').forEach(function(b){b.onclick=function(){document.querySelector('.thumbs .on').classList.remove('on');b.classList.add('on');big.style.opacity=0;setTimeout(function(){big.src='/img/'+b.dataset.i+'.webp';big.style.opacity=1},200)}});
+  // screenshots: language-aware gallery (bt = Turkish, be = English)
+  var big=document.getElementById('big'), cur=1;
+  function shot(n){cur=n;big.src='/img/'+(root.lang==='en'?'be':'bt')+n+'.webp';}
+  document.querySelectorAll('.thumbs button').forEach(function(b){b.onclick=function(){document.querySelector('.thumbs .on').classList.remove('on');b.classList.add('on');big.style.opacity=0;setTimeout(function(){shot(+b.dataset.n);big.style.opacity=1},200)}});
+  document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){shot(cur)})});
+  shot(1);
 
   // reveal
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
