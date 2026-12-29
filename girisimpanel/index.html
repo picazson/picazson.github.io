@@ -43,6 +43,7 @@
     <div class="row" style="margin-top:10px"><button id="btnReload">↻ Yenile</button><button id="btnLogout">Çıkış</button></div>
 
     <h2>Bildirimler</h2>
+    <div class="row" id="bulk" style="margin-bottom:6px"></div>
     <div id="reports"><div class="muted">Yükleniyor…</div></div>
 
     <h2>Listelerdeki isimler</h2>
@@ -105,10 +106,13 @@ async function loadAll(){
   }
 }
 
+const isCode = n => !n || n[0] === '#' || String(n).trim().toUpperCase() === 'CEO';
 function drawReports(){
   const g = {};
-  for(const r of reports){ const k = r.u; (g[k] = g[k] || {u:k, names:new Set(), boards:new Set(), ids:[], last:null}); g[k].names.add(r.n); g[k].boards.add(r.b); g[k].ids.push(r.id); if(!g[k].last || (r.t && r.t.toMillis() > g[k].last.toMillis())) g[k].last = r.t; }
+  for(const r of reports){ if(isCode(r.n)) continue; const k = r.u; (g[k] = g[k] || {u:k, names:new Set(), boards:new Set(), ids:[], last:null}); g[k].names.add(r.n); g[k].boards.add(r.b); g[k].ids.push(r.id); if(!g[k].last || (r.t && r.t.toMillis() > g[k].last.toMillis())) g[k].last = r.t; }
   const list = Object.values(g).sort((a, b) => b.ids.length - a.ids.length || (b.last?.toMillis() || 0) - (a.last?.toMillis() || 0));
+  const codeN = reports.filter(r => isCode(r.n)).length, singles = list.filter(x => x.ids.length === 1).length;
+  $('bulk').innerHTML = (singles ? `<button data-bulk="single">Tek bildirimli olanları kapat (${singles})</button>` : '') + (codeN ? `<button data-bulk="code">Kodlu isim bildirimlerini temizle (${codeN})</button>` : '');
   $('reports').innerHTML = list.length ? list.map(x => `<div class="card"><div class="row"><div class="grow">
       <div class="name">${[...x.names].map(esc).join(' / ')}</div>
       <div class="muted"><span class="pill${x.ids.length > 1 ? ' hot' : ''}">${x.ids.length} bildirim</span>${[...x.boards].map(b => `<span class="pill">${esc(boardName(b))}</span>`).join('')} ${esc(fmtTime(x.last))}</div>
@@ -155,6 +159,13 @@ async function dismiss(uid){ await Promise.all(reports.filter(r => r.u === uid).
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.bulk){
+    const kind = b.dataset.bulk, ids = kind === 'code' ? reports.filter(r => isCode(r.n)).map(r => r.id)
+      : (() => { const c = {}; reports.forEach(r => { if(!isCode(r.n)) c[r.u] = (c[r.u] || 0) + 1; }); return reports.filter(r => !isCode(r.n) && c[r.u] === 1).map(r => r.id); })();
+    if(!ids.length || !confirm(kind === 'code' ? `${ids.length} kodlu isim bildirimi silinsin mi?` : `Sadece 1 kişinin bildirdiği ${ids.length} isim "sorun yok" sayılsın mı? Önce listeye göz at.`)) return;
+    document.querySelectorAll('button').forEach(x => x.disabled = true);
+    try{ await Promise.all(ids.map(id => deleteDoc(doc(db, 'r', id)))); toast('Temizlendi.'); }catch(err){ toast('Hata: ' + (err.code || err.message)); }
+    document.querySelectorAll('button').forEach(x => x.disabled = false); loadAll(); return; }
   if(b.dataset.tab){ curBoard = b.dataset.tab; drawTabs(); drawBoard(); return; }
   const run = async (fn, msg) => { document.querySelectorAll('button').forEach(x => x.disabled = true); try{ await fn(); toast(msg); }catch(err){ toast('Hata: ' + (err.code || err.message)); } document.querySelectorAll('button').forEach(x => x.disabled = false); loadAll(); };
   if(b.dataset.hide){ if(!confirm(`"${b.dataset.n}" gizlensin ve oyuncu engellensin mi?`)) return; run(() => hideBan(b.dataset.hide, b.dataset.n, (b.dataset.b || '').split(',')), 'Gizlendi ve engellendi. Oyunculardan en geç 20 dakikada kalkar.'); }
