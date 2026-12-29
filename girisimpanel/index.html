@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Girişimci Simülatör · Yönetim</title>
+<style>
+  :root{--bg:#F4F1EA;--card:#fff;--ink:#1F2328;--mut:#6B6F76;--line:#E5E0D5;--acc:#B5441E;--ok:#1E7A46;--warn:#FFF4D6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+  h1{font-size:20px;margin:4px 0 2px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:26px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .grow{flex:1;min-width:180px}
+  .name{font-weight:700;font-size:16px;word-break:break-word}
+  .muted{color:var(--mut);font-size:13px}
+  .id{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mut);word-break:break-all}
+  button{font:inherit;border-radius:10px;border:1px solid var(--line);background:#fff;padding:8px 12px;cursor:pointer;font-weight:600}
+  button.danger{background:var(--acc);border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.5;cursor:default}
+  .pill{display:inline-block;border-radius:99px;background:#F0E9DC;padding:1px 8px;font-size:12px;margin-right:4px}
+  .pill.hot{background:#FBE0D6;color:#8A2E12}
+  .note{background:var(--warn);border-color:#F0DFA6}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;display:none;max-width:90%}
+</style>
+</head>
+<body>
+<main>
+  <h1>Girişimci Simülatör · Yönetim</h1>
+  <div class="muted" id="who">Giriş yapılmadı</div>
+
+  <div id="login" class="card" style="display:none">
+    <p>Bildirimleri görmek için yönetici Google hesabınla giriş yap.</p>
+    <button class="danger" id="btnLogin">Google ile giriş yap</button>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="row" style="margin-top:10px"><button id="btnReload">↻ Yenile</button><button id="btnLogout">Çıkış</button></div>
+
+    <h2>Bildirimler</h2>
+    <div id="reports"><div class="muted">Yükleniyor…</div></div>
+
+    <h2>Listelerdeki isimler</h2>
+    <div class="muted" style="margin-bottom:6px">Bildirilmemiş ama uygunsuz bir isim görürsen buradan da gizleyebilirsin.</div>
+    <div class="tabs" id="boardTabs"></div>
+    <div id="board"></div>
+
+    <h2>Engellenen oyuncular</h2>
+    <div id="bans"><div class="muted">Yükleniyor…</div></div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
+import { getFirestore, collection, getDocs, getDoc, doc, setDoc, updateDoc, deleteDoc, deleteField, FieldPath, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyCHBHheXFp83n59JBt-c0LbjwtBRW04D4k',
+  authDomain: 'girisimci-simulator.firebaseapp.com',
+  projectId: 'girisimci-simulator',
+  storageBucket: 'girisimci-simulator.firebasestorage.app',
+  messagingSenderId: '323759509545',
+  appId: '1:323759509545:web:0f42cfad80d125c9d1cc38'
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tag = uid => '#' + String(uid).slice(-4).toUpperCase();
+const LIG = ['Esnaf', 'İşletme sahibi', 'Yatırımcı', 'Patron', 'Holding'];
+const boardName = b => b === 'all' ? 'En Zenginler' : (/^\d{4}-\d{2}-[0-4]$/.test(b) ? `Haftalık · ${LIG[+b.slice(-1)]} Ligi (${b.slice(0, 7)})` : b);
+function toast(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 3500); }
+// Oyunla aynı hafta hesabı (UTC, ISO hafta)
+function week(d = new Date()){ const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return y + '-' + String(w).padStart(2, '0'); }
+const boardsNow = () => { const w = week(), prev = week(new Date(Date.now() - 7 * 864e5)); return ['all', ...[0,1,2,3,4].map(l => w + '-' + l), ...[0,1,2,3,4].map(l => prev + '-' + l)]; };
+const fmtTime = t => t && t.toDate ? t.toDate().toLocaleString('tr-TR', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '';
+
+let reports = [], bans = {}, curBoard = 'all';
+
+$('btnLogin').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => toast('Giriş olmadı: ' + (e.code || e.message)));
+$('btnLogout').onclick = () => signOut(auth);
+$('btnReload').onclick = () => loadAll();
+
+onAuthStateChanged(auth, u => {
+  $('who').textContent = u ? 'Giriş: ' + u.email : 'Giriş yapılmadı';
+  $('login').style.display = u ? 'none' : 'block';
+  $('app').style.display = u ? 'block' : 'none';
+  if(u) loadAll();
+});
+
+async function loadAll(){
+  try{
+    const [rs, bs] = await Promise.all([getDocs(collection(db, 'r')), getDocs(collection(db, 'ban'))]);
+    reports = rs.docs.map(d => ({id:d.id, ...d.data()}));
+    bans = {}; bs.docs.forEach(d => bans[d.id] = d.data());
+    drawReports(); drawBans(); drawTabs(); drawBoard();
+  }catch(e){
+    $('reports').innerHTML = `<div class="card note">Okunamadı: ${esc(e.code || e.message)}. Bu hesap yönetici değilse ya da Firebase kuralları yayınlanmadıysa bu hatayı görürsün.</div>`;
+  }
+}
+
+function drawReports(){
+  const g = {};
+  for(const r of reports){ const k = r.u; (g[k] = g[k] || {u:k, names:new Set(), boards:new Set(), ids:[], last:null}); g[k].names.add(r.n); g[k].boards.add(r.b); g[k].ids.push(r.id); if(!g[k].last || (r.t && r.t.toMillis() > g[k].last.toMillis())) g[k].last = r.t; }
+  const list = Object.values(g).sort((a, b) => b.ids.length - a.ids.length || (b.last?.toMillis() || 0) - (a.last?.toMillis() || 0));
+  $('reports').innerHTML = list.length ? list.map(x => `<div class="card"><div class="row"><div class="grow">
+      <div class="name">${[...x.names].map(esc).join(' / ')}</div>
+      <div class="muted"><span class="pill${x.ids.length > 1 ? ' hot' : ''}">${x.ids.length} bildirim</span>${[...x.boards].map(b => `<span class="pill">${esc(boardName(b))}</span>`).join('')} ${esc(fmtTime(x.last))}</div>
+      <div class="id">${esc(x.u)}${bans[x.u] ? ' · zaten engelli' : ''}</div></div>
+      <button class="danger" data-hide="${esc(x.u)}" data-n="${esc([...x.names][0])}" data-b="${esc([...x.boards].join(','))}">Gizle ve engelle</button>
+      <button data-ok="${esc(x.u)}">Sorun yok</button></div></div>`).join('')
+    : '<div class="card muted">Bekleyen bildirim yok 🎉</div>';
+}
+
+function drawBans(){
+  const ids = Object.keys(bans);
+  $('bans').innerHTML = ids.length ? ids.map(u => `<div class="card"><div class="row"><div class="grow"><div class="name">${esc(bans[u].n || tag(u))}</div><div class="id">${esc(u)} ${esc(fmtTime(bans[u].t))}</div></div><button data-unban="${esc(u)}">Engeli kaldır</button></div></div>`).join('')
+    : '<div class="card muted">Engellenen oyuncu yok.</div>';
+}
+
+function drawTabs(){
+  const w = week();
+  const tabs = ['all', ...[0,1,2,3,4].map(l => w + '-' + l)];
+  $('boardTabs').innerHTML = tabs.map(b => `<button class="${b === curBoard ? 'on' : ''}" data-tab="${b}">${b === 'all' ? 'En Zenginler' : LIG[+b.slice(-1)]}</button>`).join('');
+}
+
+async function drawBoard(){
+  $('board').innerHTML = '<div class="muted">Yükleniyor…</div>';
+  const s = await getDoc(doc(db, 'top', curBoard)); const t = s.exists() ? s.data() : {};
+  const list = Object.keys(t).map(id => ({id, ...t[id]})).sort((a, b) => b.v - a.v);
+  $('board').innerHTML = list.length ? list.map((x, i) => `<div class="card"><div class="row"><div class="grow"><div class="name">${i + 1}. ${esc(x.n && x.n[0] === '#' ? 'Şirket ' + x.n : x.n)}</div><div class="id">${esc(x.id)}${bans[x.id] ? ' · engelli' : ''}</div></div>${x.n && x.n[0] === '#' ? '' : `<button class="danger" data-hide="${esc(x.id)}" data-n="${esc(x.n)}" data-b="${esc(curBoard)}">Gizle ve engelle</button>`}</div></div>`).join('')
+    : '<div class="card muted">Bu listede kimse yok.</div>';
+}
+
+// Gizle ve engelle: ban'a ekle, adı tüm listelerde "#KOD" yap, bildirimleri sil
+async function hideBan(uid, name, boards){
+  const tg = tag(uid);
+  await setDoc(doc(db, 'ban', uid), {n:name || '', t:serverTimestamp()});
+  const all = new Set([...boardsNow(), ...boards.filter(Boolean)]);
+  for(const b of all){
+    const ref = doc(db, 'top', b); const s = await getDoc(ref);
+    if(s.exists() && s.data()[uid]) await updateDoc(ref, new FieldPath(uid, 'n'), tg);
+    if(b !== 'all'){ const wr = doc(db, 'w', b, 'p', uid); const ws = await getDoc(wr); if(ws.exists()) await updateDoc(wr, {n:tg}); }
+  }
+  const pr = doc(db, 'p', uid); const ps = await getDoc(pr); if(ps.exists()) await updateDoc(pr, {n:tg});
+  await dismiss(uid);
+}
+async function dismiss(uid){ await Promise.all(reports.filter(r => r.u === uid).map(r => deleteDoc(doc(db, 'r', r.id)))); }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.tab){ curBoard = b.dataset.tab; drawTabs(); drawBoard(); return; }
+  const run = async (fn, msg) => { document.querySelectorAll('button').forEach(x => x.disabled = true); try{ await fn(); toast(msg); }catch(err){ toast('Hata: ' + (err.code || err.message)); } document.querySelectorAll('button').forEach(x => x.disabled = false); loadAll(); };
+  if(b.dataset.hide){ if(!confirm(`"${b.dataset.n}" gizlensin ve oyuncu engellensin mi?`)) return; run(() => hideBan(b.dataset.hide, b.dataset.n, (b.dataset.b || '').split(',')), 'Gizlendi ve engellendi. Oyunculardan en geç 20 dakikada kalkar.'); }
+  else if(b.dataset.ok){ run(() => dismiss(b.dataset.ok), 'Bildirim kapatıldı.'); }
+  else if(b.dataset.unban){ if(!confirm('Engel kaldırılsın mı? Oyuncu bir sonraki kayıtta kendi adıyla görünür.')) return; run(() => deleteDoc(doc(db, 'ban', b.dataset.unban)), 'Engel kaldırıldı.'); }
+});
+</script>
+</body>
+</html>
